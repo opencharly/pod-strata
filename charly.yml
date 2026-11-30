@@ -26,6 +26,16 @@ defaults:
     # exactly as the base (pod-cdi) does.
     tag: auto
     registry: ghcr.io/opencharly
+    # The buildkitd daemon is PROJECT-wide, and its max-parallelism is fixed at daemon start
+    # (sdk/buildkitdrive reports a mismatch rather than silently restarting). The drive resolves
+    # the same 4 for every target (min(NumCPU, StageParallelismCapFallback)), but an early ensure
+    # can start the daemon with 0 before the per-target value is resolved, and the later
+    # `pod-cdi.arch.arch` builder then requests 4 and is REFUSED:
+    #   buildkitdrive: the running daemon was configured with max-parallelism=0 but 4 was requested
+    # Stating the value here makes EVERY ensure ask for 4, so the first daemon start and every
+    # later check agree.
+    buildkit:
+        max_parallelism: 4
 import:
     # The POD contract, as a namespace, so the box can say `base: pod-cdi.pod-cdi`.
     #
@@ -59,15 +69,16 @@ import:
     # The pin must also stay new enough that the imported namespace LOADS under the charly
     # binary the umbrella pins. The floor was v2026.324.1644 (pod-cdi resolving distro-arch
     # v2026.324.0908, which carries distro-arch#74 and nests `check-arch-vm`'s members inside
-    # the bed's venue); this pin is v2026.326.1530, the release that ALSO resolves a
-    # post-cutover distro-arch (v2026.326.1455), because opencharly/spec#420 turned `aur`
-    # into a routed builder and a pre-cutover distro tree cannot load at all
-    # (`#CandyValue.build.1: conflicting values "pac" and "aur"`). v2026.325.1329 — the
-    # previous pin — resolves arch v2026.325.1112 and therefore fails that load; it is also
-    # the release that stopped the CDI base emitting the retired
-    # `COPY --from=<carrier> .agents/skills` step (opencharly/pod-cdi#10).
-    # At v2026.323.1302 the project fails to load at all.
-    - pod-cdi: '@github.com/opencharly/pod-cdi:v2026.326.1530'
+    # the bed's venue); the previous pin v2026.326.1530 resolved the post-cutover distro-arch
+    # v2026.326.1455, because opencharly/spec#420 turned `aur` into a routed builder and a
+    # pre-cutover distro tree cannot load at all (`#CandyValue.build.1: conflicting values
+    # "pac" and "aur"`). This pin is v2026.330.1230, which resolves distro-arch v2026.328.1543
+    # AND layer-cdi v2026.329.2058. The layer-cdi move is load-bearing for the bed:
+    # v2026.323.0302 (the previous pin's layer-cdi) read the driver version with `nvidia-smi`,
+    # which the devices-only CDI spec does not deliver, so `cdi-injected-driver-matches-module`
+    # failed on every run; v2026.329.2058 reads it through the image's `python3` + NVML
+    # (opencharly/layer-cdi#24). At v2026.323.1302 the project fails to load at all.
+    - pod-cdi: '@github.com/opencharly/pod-cdi:v2026.330.1230'
 discover:
     - path: box
       recursive: true
@@ -304,8 +315,10 @@ check-strata-gpu-pod:
 #
 # The same image, the same provisioned store and the same GPU venue as `check-strata-gpu-pod`; the
 # ONE difference is the posture the change under test adds. The key is not a secret this image
-# requires any more (the candy declares `secret_accept`), and `STRATA_NO_API_KEY: "1"` makes the
-# launcher serve without one — upstream's own warned posture beside `--access lan`.
+# requires any more (the candy declares `secret_accept`), and the BOX's `env:` default
+# (`STRATA_NO_API_KEY: "1"`) makes the launcher serve without one — upstream's own warned posture
+# beside `--access lan`. This bed does NOT restate the switch: it is the witness that the box
+# default actually reaches the deployment (opencharly/pod-strata#11).
 #
 # It declares ONE step of its own — the posture itself, which no inherited probe can prove — and
 # inherits the rest: the CANDY carries the runtime probes (`strata-health`, `strata-engine-usable`,
@@ -315,7 +328,9 @@ check-strata-gpu-pod:
 # keyed deployment (without the candy's patch the launcher mints a key at `--access lan`).
 #
 # Run it with NO key in the host credential store (`charly secrets delete charly/secret API_KEY`):
-# a stored key is injected by `charly config` and would silently turn this into the keyed branch.
+# a stored key always wins and would silently turn this into the keyed branch. On a host that
+# stores one, `CHARLY_SECRET_BACKEND=config` selects the config-file backend, which resolves no
+# keyring entry, without deleting the operator's secret.
 #
 check-strata-idle-pod:
     pod:
@@ -466,8 +481,9 @@ check-strata-keyless-pod:
             # (idle-unload=0 keeps the model resident between probe retries; vram-reserve-mib=512 is
             # what the engine's own warning asks for on this card).
             STRATA_SET: "idle-unload=0 vram-reserve-mib=512"
-            # THE ARM: no key, upstream's launcher switch, through the candy's own name (ledger P10).
-            STRATA_NO_API_KEY: "1"
+            # NO STRATA_NO_API_KEY HERE ON PURPOSE: the BOX supplies it (`box/strata/charly.yml`),
+            # and this bed is the witness that the box default reaches the deployment. A bed that
+            # restated the switch would pass whether or not the box default existed (R7).
         volume:
             # The operator's store, exactly as the keyed bed binds it — the preset, the run settings
             # and the prepared pack are what the probes read.

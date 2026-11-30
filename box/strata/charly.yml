@@ -74,14 +74,15 @@ strata:
         # the `arch` namespace import AND its own `builder:` map here.
         build:
             - pac
-        # KEYLESS BY DEFAULT (opencharly/pod-strata#<this PR>). Upstream's launcher mints an
+        # KEYLESS BY DEFAULT (opencharly/pod-strata#11). Upstream's launcher mints an
         # API_KEY and refuses to serve without one when this is unset, which makes every fresh
         # deployment demand a credential nobody asked for. The engine's own keyless switch is
         # upstream's `STRATA_NO_API_KEY`, so the box states it as the default contract; an
         # operator who WANTS a key sets `-e STRATA_NO_API_KEY=` (or supplies `API_KEY`) and the
-        # layer's `secret_accept` serves it. Measured on the running deploy: with this default
-        # `/health` reports `"api_key": false`; before it, the launcher logged
-        # "[!] No API_KEY was set, so Strata made one … will not run without a key".
+        # layer's `secret_accept` serves it. Measured on the disposable bed
+        # `check-strata-keyless-pod` (fresh rebuild, no API_KEY stored): with this default
+        # `/health` reports `"api_key": false`; without it the container reads the candy's
+        # empty default and the launcher mints a key at `--access lan`.
         env:
             STRATA_NO_API_KEY: "1"
         candy:

@@ -215,7 +215,7 @@ check-strata-gpu-pod:
             # The operator's model store, mounted at /data — the whole store, not a sub-folder: the
             # entrypoint's migration, the presets, the run settings, the packs, the encoder and the key
             # all live under it, and a candy can never pin a host path (`~` is expanded by charly).
-            - {name: strata-data, type: bind, host: ~/.local/share/strata, path: /data}
+            - {name: strata-data, type: bind, host: ~/.local/share/strata}
         # No `secret:` entry here on purpose. `API_KEY` is `secret_accept` in the CANDY (ledger `P10`),
         # so this bed's posture is whatever the host's credential store yields: a stored key is
         # injected and `strata-api-gate` asserts the 401/200 branch; with none stored the launcher mints
@@ -282,7 +282,7 @@ check-strata-gpu-pod:
               eventually: "1800s"
               retry_interval: "30s"
               command: /opt/strata/terminal/python/bin/python3 /opt/strata/charly-probes.py vision
-            - check: the pod runs the engine build this repo pins, as the mapped runtime user
+            - check: the pod runs the engine build this repo pins, as the keep-id image user
               id: strata-gpu-terminal
               context: [runtime]
               timeout: 300s
@@ -292,22 +292,21 @@ check-strata-gpu-pod:
               # that did not move this line fails here. The literal is stated rather than resolved for
               # the same reason as the projection step.
               #
-              # THE IDENTITY IS uid 0, AND THAT IS NOT A ROOT ESCALATION. A unit that carries a CDI GPU
-              # device is emitted `userns=host` + `User=0:0` (opencharly/plugin-deploy-pod#81/#82),
-              # because the kernel's idmapped-mount path needs CAP_SYS_ADMIN in the user namespace that
-              # owns the filesystem's superblock and a rootless container cannot idmap HOST files. Under
-              # `userns=host` a rootless container's uid 0 IS the invoking host user: measured on this
-              # image, a file created in the bind lands on the host as 1000:1000 and `podman info`
-              # reports `rootless=true`. So the assertion is uid 0 — asserting 1000 would be a check
-              # about the SUBSTRATE's mapping rather than about this image, and it would flip the day a
-              # substrate legitimately changes it (which is exactly what happened to this line).
+              # THE IDENTITY IS THE IMAGE USER (uid 1000), under keep-id (D-HW-10): a bind-mounting
+              # CDI pod runs as the image user, so the container's uid is 1000, not root. This line
+              # used to assert uid 0, the retired `userns=host` + `User=0:0` emission
+              # (opencharly/plugin-deploy-pod#81/#82); the substrate legitimately changed, so the
+              # assertion follows the contract the unit actually emits.
               command: |
                   /opt/strata/terminal/python/bin/python3 - <<'PY'
                   import os, subprocess, sys
                   out = subprocess.run(["/opt/strata/terminal/bin/strata", "--version"],
                                        capture_output=True, text=True).stdout.strip()
                   print(out, "| uid", os.getuid())
-                  ok = (out.startswith("strata 0.2.16") and "build 0.1.62" in out and os.getuid() == 0)
+                  # The identity is the IMAGE user (uid 1000): a bind-mounting CDI pod runs under
+                  # keep-id (D-HW-10), so the container's uid is the image's, not root. The old
+                  # assertion of uid 0 belonged to the retired userns=host/User=0:0 emission.
+                  ok = (out.startswith("strata 0.2.16") and "build 0.1.62" in out and os.getuid() == 1000)
                   sys.exit(0 if ok else 1)
                   PY
 
@@ -358,7 +357,7 @@ check-strata-idle-pod:
             # candy defaults the context; the default-proof claim is scoped to pictures and the
             # two STRATA_SET values.
         volume:
-            - {name: strata-data, type: bind, host: ~/.local/share/strata, path: /data}
+            - {name: strata-data, type: bind, host: ~/.local/share/strata}
         plan:
             - check: the container started with the model DEFERRED — lazy by the CANDY's default — with pictures ON
               id: strata-default-lazy-start
@@ -487,7 +486,7 @@ check-strata-keyless-pod:
         volume:
             # The operator's store, exactly as the keyed bed binds it — the preset, the run settings
             # and the prepared pack are what the probes read.
-            - {name: strata-data, type: bind, host: ~/.local/share/strata, path: /data}
+            - {name: strata-data, type: bind, host: ~/.local/share/strata}
         plan:
             # The posture, and ONLY the posture: `/health` publishes `api_key` as the server's own
             # answer, so `false` is what a keyless deployment says and what a keyed one cannot.

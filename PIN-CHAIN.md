@@ -33,7 +33,7 @@ ancestor_rc=0
 
 `ancestor_rc=0` is what makes it a PIN and not a tag that exists beside `main`: the commit is on
 the served line (AGENTS.md Part II #3, "pin only MERGED refs"). The tag is not the local checkout's
-HEAD — the checkout was at `v2026.322.1717`'s CHANGELOG commit when this leg started, which is why
+HEAD — the checkout was at the bot commit above `v2026.322.1717` when this leg started, which is why
 every figure below is read at an explicit `?ref=`.
 
 ## 2 — what `pod-cdi@v2026.323.1302` composes

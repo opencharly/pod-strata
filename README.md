@@ -208,4 +208,4 @@ user-space — `layer-cdi`'s own steps check that in the build.
 | `charly.yml` | `defaults:`/`import:`/`discover:` plus the `check-strata-gpu-pod` bed |
 | `.agents/skills/strata/SKILL.md` | the deployment skill (what it serves, the env surface, the store, the key, the bed) |
 | `AGENTS.md` | the repo's own rules: the pod boundary, the bed as the only witness, PR-only landing |
-| `.github/workflows/tag-on-merge.yml` | the org-wide CalVer tag + `CHANGELOG/` dispatcher every repo installs |
+| `.github/workflows/tag-on-merge.yml` | the org-wide CalVer tag dispatcher every repo installs |

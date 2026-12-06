@@ -1,4 +1,4 @@
-# .containerignore (generated -- do not edit; source: defaults.context_ignore in charly.yml)
+# .containerignore (generated -- do not edit; source: section.build.context_ignore of the local document)
 .git
 bin
 charly

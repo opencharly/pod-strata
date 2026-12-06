@@ -56,6 +56,9 @@ strata:
         # only — there is no arm64 artifact to install.
         platform:
             - linux/amd64
+        # The box declares its own tag: a box field is never defaulted, and the document
+        # default carries only `image_registry` (D-DEF-1). `auto` derives the per-build tag.
+        tag: auto
         # `build:` is DECLARED HERE because it does not cross the namespace boundary from the base.
         # Measured 2026-11-19 in a staged probe project with `base: pod-cdi.pod-cdi` and no
         # `build:`:

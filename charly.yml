@@ -10,32 +10,15 @@
 # The engine itself (the bake, the artifact pins, the env surface) stays in
 # opencharly/layer-strata; this repo composes it and proves it. The rule is `AGENTS.md`'s.
 repo: github.com/opencharly/pod-strata
-defaults:
-    # `tag` + `registry` only, and only here: a TOP-LEVEL `registry:` is rejected by the schema.
-    #
-    # Without the registry the BUILD tags the image `localhost/strata:<check-tag>` while the pod
-    # deploy resolves `ghcr.io/opencharly/strata:<check-tag>`, so the deploy cannot see the freshly
-    # built image and tries to pull it instead. Measured on the family's bed run before the split:
-    # image-build PASS, check-image PASS, deploy-add PASS, then
-    # `charly config: unable to copy from source docker://ghcr.io/opencharly/strata:check-strata-gpu-pod-…`.
-    # Invisible to `box validate`, to `box generate`, to the build and to every image check: only the
-    # deploy compares the built identity with the deployed one.
-    #
-    # `platform:` and `build:` are NOT here — each is declared on the box that needs it. A default is
-    # a value for every image in the repo; this repo has one image and it states its own contract,
-    # exactly as the base (pod-cdi) does.
-    tag: auto
-    registry: ghcr.io/opencharly
-    # The buildkitd daemon is PROJECT-wide, and its max-parallelism is fixed at daemon start
-    # (sdk/buildkitdrive reports a mismatch rather than silently restarting). The drive resolves
-    # the same 4 for every target (min(NumCPU, StageParallelismCapFallback)), but an early ensure
-    # can start the daemon with 0 before the per-target value is resolved, and the later
-    # `pod-cdi.arch.arch` builder then requests 4 and is REFUSED:
-    #   buildkitdrive: the running daemon was configured with max-parallelism=0 but 4 was requested
-    # Stating the value here makes EVERY ensure ask for 4, so the first daemon start and every
-    # later check agree.
-    buildkit:
-        max_parallelism: 4
+# D-DEF: the document default is written `default:` and carries `image_registry` only
+# (`#DocumentDefault`, D-DEF-1 / D-CANDY-10). Without the registry the BUILD tags the image
+# `localhost/strata:<check-tag>` while the pod deploy resolves
+# `ghcr.io/opencharly/strata:<check-tag>`, so the deploy cannot see the freshly built image and
+# tries to pull it instead. The box states its own `tag`/`platform`; the buildkitd settings are
+# the machine's (`section.build.daemon` of the local document, D-DOC-2 / D-STORE-15) — a project
+# never carries them.
+default:
+    image_registry: ghcr.io/opencharly
 import:
     # The POD contract, as a namespace, so the box can say `base: pod-cdi.pod-cdi`.
     #

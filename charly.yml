@@ -10,7 +10,7 @@
 # The engine itself (the bake, the artifact pins, the env surface) stays in
 # opencharly/layer-strata; this repo composes it and proves it. The rule is `AGENTS.md`'s.
 repo: github.com/opencharly/pod-strata
-defaults:
+default:
     # `tag` + `registry` only, and only here: a TOP-LEVEL `registry:` is rejected by the schema.
     #
     # Without the registry the BUILD tags the image `localhost/strata:<check-tag>` while the pod

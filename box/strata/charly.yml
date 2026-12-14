@@ -42,8 +42,8 @@ strata:
             configuration is the deployment's `env:` under upstream's own variable names. The key
             `API_KEY` is OPTIONAL (`secret_accept`): the box defaults to KEYLESS
             (`STRATA_NO_API_KEY: "1"`, because upstream otherwise mints a key and refuses to serve
-            without one), and an operator who wants a key supplies one. The model store is a host bind at
-            `~/.local/share/strata` mounted at `/data` (`Strata-data/` for the weights and the
+            without one), and an operator who wants a key supplies one. The model store is the shared
+            store `strata-data` mounted at `/data` (`Strata-data/` for the weights and the
             prepared pack, `state/` for the preset and the key, `install/` for the run settings).
             The weights are 37-188 GB and licensed separately from the engine, so they never
             enter the image, and no first start is triggered by building it.
@@ -103,7 +103,7 @@ strata:
             # works for a repo whose discovered tree carries its candy at the repo root; the
             # subpath form is what pod-qdrant itself uses for a candy inside another repo
             # (`plugin-qdrant/candy/plugin-qdrant`).
-            - '@github.com/opencharly/layer-strata/candy/strata:v2026.334.2126'
+            - '@github.com/opencharly/layer-strata/candy/strata:v2026.348.0323'
             # This repo's OWN skill-prose carrier: the `strata` skill node's owner must be a candy
             # defined here (opencharly/sdk#611); it installs the body at ~/.agents/skills and
             # proves the install. Composed so the box's skill label actually carries the prose.

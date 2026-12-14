@@ -53,11 +53,8 @@ strata:
     env:
       FAMILY: qwen
       MODEL: IQ2_XS
-      MODEL_PATH: /models                 # shards you already staged
+      MODEL_PATH: /data/Strata-data/models/IQ2_XS   # shards already inside the store
       CONTEXT: "65536"
-    volume:
-      - {name: strata-data, type: bind, host: ~/.local/share/strata, path: /data}
-      - {name: gguf,        type: bind, host: ~/.local/share/strata/models/IQ2_XS, path: /models}
 ```
 
 No `secret:` line: the image's layer declares `API_KEY` as a **required** secret, so `charly config`
@@ -68,8 +65,10 @@ watch it with `charly logs strata`). Either way the prepared pack is built once 
 
 ## The model store
 
-`/data` is **your** directory, bind-mounted — `~/.local/share/strata` by default, because that is
-`$XDG_DATA_HOME`'s default. Updating the image never touches it.
+`/data` is the shared store `strata-data` the candy names (`lease: shared`): every deployment and
+instance mounts it. Its placement is this machine's local document, by default the directory
+`$CHARLY_DATA_HOME/volume/strata-data`, and `charly migrate` keeps a store an earlier placement put
+elsewhere. Updating the image never touches it.
 
 | Path | What it holds |
 |---|---|
